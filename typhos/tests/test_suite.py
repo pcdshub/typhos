@@ -2,6 +2,7 @@ import io
 import os
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 import pytest
 import pytestqt.qtbot
@@ -176,6 +177,26 @@ def test_suite_save_util(suite: TyphosSuite):
     handle.seek(0)
     devices = [device.name for device in suite.devices]
     assert str(devices) in handle.read()
+
+
+def test_suite_save_util_path_closes_file(suite: TyphosSuite, tmp_path):
+    # Saving to a path must not leak the file handle it opens
+    path = str(tmp_path / "suite.py")
+    opened = []
+    real_open = open
+
+    def tracking_open(*args, **kwargs):
+        handle = real_open(*args, **kwargs)
+        opened.append(handle)
+        return handle
+
+    with mock.patch("builtins.open", tracking_open):
+        save_suite(suite, path)
+    assert opened
+    assert all(handle.closed for handle in opened)
+    devices = [device.name for device in suite.devices]
+    with open(path) as fp:
+        assert str(devices) in fp.read()
 
 
 def test_suite_save_screenshot(suite: TyphosSuite):
