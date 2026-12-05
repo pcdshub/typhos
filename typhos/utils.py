@@ -669,13 +669,14 @@ def save_suite(suite, file_or_buffer):
         Either a path to the file or a handle that supports ``write``
     """
     # Accept file-like objects or a handle
-    if isinstance(file_or_buffer, str):
-        handle = open(file_or_buffer, "w+")
-    else:
-        handle = file_or_buffer
-    logger.debug("Saving TyphosSuite contents to %r", handle)
     devices = [device.name for device in suite.devices]
-    handle.write(saved_template.format(devices=devices))
+    contents = saved_template.format(devices=devices)
+    logger.debug("Saving TyphosSuite contents to %r", file_or_buffer)
+    if isinstance(file_or_buffer, str):
+        with open(file_or_buffer, "w+") as handle:
+            handle.write(contents)
+    else:
+        file_or_buffer.write(contents)
 
 
 def load_suite(path, cfg=None):
